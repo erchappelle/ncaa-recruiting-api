@@ -86,7 +86,10 @@ const num = (s: string | undefined) => {
 };
 
 export async function roster(teamId: string, year: number): Promise<RosterRow[]> {
-  const html = await get(URLS.roster(teamId), ttlFor(year));
+  return parseRoster(await get(URLS.roster(teamId), ttlFor(year)));
+}
+
+export function parseRoster(html: string): RosterRow[] {
   const t = tables(html).find((x) => col(x.headers, "Name", "Player") >= 0 && col(x.headers, "Class", "Yr", "Year") >= 0);
   if (!t) return [];
   const h = t.headers;
@@ -132,7 +135,11 @@ export async function seasonStats(teamId: string, year: number): Promise<{ hitti
       if (!(txt in pages)) pages[txt] = await get(url, ttl);
     }
   }
-  const all = Object.values(pages).flatMap(tables);
+  return parseStatTables(Object.values(pages));
+}
+
+export function parseStatTables(htmls: string[]): { hitting: StatRow[]; pitching: StatRow[] } {
+  const all = htmls.flatMap(tables);
   const toRows = (t: Table): StatRow[] =>
     t.rows
       .map((r) => Object.fromEntries(t.headers.map((h, i) => [h, r[i] ?? ""])) as StatRow)
